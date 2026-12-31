@@ -29,8 +29,16 @@ function render() {
     const li = document.createElement('li');
     const a = document.createElement('a');
     a.textContent = name;
-    a.target = '_blank';
-    a.href = 'https://search.shopping.naver.com/search/all?query=' + encodeURIComponent(name);
+    const web = 'https://search.shopping.naver.com/search/all?query=' + encodeURIComponent(name);
+    if (/Android/i.test(navigator.userAgent)) {
+      // 안드로이드: 네이버 앱으로 열기 (앱이 안 열리면 웹으로)
+      a.href = 'intent://inappbrowser?url=' + encodeURIComponent(web) +
+        '&target=new&version=6#Intent;scheme=naversearchapp;package=com.nhn.android.search;' +
+        'S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
+    } else {
+      a.href = web;
+      a.target = '_blank';
+    }
     const del = document.createElement('button');
     del.textContent = '✕';
     del.onclick = () => { items.splice(i, 1); render(); };
