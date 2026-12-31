@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>음성 장보기</title>
+<style>
+body{font-family:sans-serif;max-width:480px;margin:0 auto;padding:16px 16px 140px}
+li{display:flex;gap:8px;margin:8px 0;list-style:none}
+ul{padding:0}
+a{flex:1;padding:16px;border:1px solid #ccc;border-radius:12px;font-size:20px;text-decoration:none;color:#111}
+button{border:0;border-radius:12px;font-size:18px;padding:12px}
+#mic{position:fixed;left:16px;right:16px;bottom:24px;background:#03c75a;color:#fff;padding:22px;font-size:22px}
+</style>
+</head>
+<body>
+<h2>🛒 음성 장보기</h2>
+<p id="msg">"우유, 계란, 두부 사줘"처럼 말해보세요.</p>
+<ul id="list"></ul>
+<button id="mic">🎤 말하기</button>
+<script>
+const $ = id => document.getElementById(id);
+let items = [];
+try { items = JSON.parse(localStorage.getItem('cart')) || []; } catch (e) {}
+
+function render() {
+  $('list').textContent = '';
+  items.forEach((name, i) => {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.textContent = name;
+    a.target = '_blank';
+    a.href = 'https://search.shopping.naver.com/search/all?query=' + encodeURIComponent(name);
+    const del = document.createElement('button');
+    del.textContent = '✕';
+    del.onclick = () => { items.splice(i, 1); render(); };
+    li.append(a, del);
+    $('list').append(li);
+  });
+  try { localStorage.setItem('cart', JSON.stringify(items)); } catch (e) {}
+}
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SR) {
+  $('msg').textContent = '이 브라우저는 음성인식을 지원하지 않아요. 크롬이나 사파리로 열어주세요.';
+  $('mic').disabled = true;
+} else {
+  const rec = new SR();
+  rec.lang = 'ko-KR';
+  rec.onstart = () => $('mic').textContent = '듣는 중...';
+  rec.onend = () => $('mic').textContent = '🎤 말하기';
+  rec.onerror = e => $('msg').textContent = '인식 실패: ' + e.error;
+  rec.onresult = e => {
+    const said = e.results[0][0].transcript;
+    $('msg').textContent = '들은 말: ' + said;
+    said.replace(/(사\s?줘|주문해\s?줘|담아\s?줘)[.!]?/g, '')
+      .split(/[,.]|\s+그리고\s+|\s+하고\s+|랑\s+|\s+/)
+      .filter(w => w && w !== '그리고')
+      .forEach(w => items.push(w));
+    render();
+  };
+  $('mic').onclick = () => { try { rec.start(); } catch (e) {} };
+}
+render();
+</script>
+</body>
+</html>
